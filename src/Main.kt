@@ -1,13 +1,11 @@
 /**
  * Aether-1 Space Station: Life Support System
- * Module: Oxygen Scrubber & Air Quality Management
- *
- * Logic: Validates mixed sensor data, identifies hypoxia risks,
- * and updates oxygen levels while preventing toxicity.
+ * Module: Oxygen Scrubber & Air Quality Management (v2.0)
+ * * Update: Added sensor validation logic to prevent impossible readings.
  */
 
 fun main() {
-    // Sector-based sensor data (Mixed Types: Sector Name and Oxygen Percentage)
+    // Sector-based sensor data
     val airQualityData = arrayOf<Any>(
         "Alpha-Wing", 18.2,
         "Habitat-1", 20.5,
@@ -26,7 +24,6 @@ fun main() {
 
     println("--- INITIALIZING AETHER-1 AIR QUALITY REPORT ---")
 
-    // Processing the Mixed-Type Array
     for (i in airQualityData.indices) {
         val currentItem = airQualityData[i]
 
@@ -35,22 +32,23 @@ fun main() {
             if (currentItem < CRITICAL_HYPOXIA_THRESHOLD) {
                 var updatedLevel = currentItem * TARGET_INCREASE_RATE
 
-                // Safety Constraint: Prevent Oxygen Toxicity
-                if (updatedLevel > TOXICITY_CAP) {
-                    updatedLevel = TOXICITY_CAP
+                // NEW FEATURE: Validate the level before applying it
+                if (validateOxygen(updatedLevel)) {
+                    if (updatedLevel > TOXICITY_CAP) {
+                        updatedLevel = TOXICITY_CAP
+                    }
+                    airQualityData[i] = updatedLevel
+                    activatedScrubbers++
+                } else {
+                    println("Warning: Invalid sensor reading detected.")
                 }
-
-                airQualityData[i] = updatedLevel
-                activatedScrubbers++
             }
 
-            // Tracking data for final average calculation
             totalOxygen += airQualityData[i] as Double
             sensorCount++
         }
     }
 
-    // Outputting the Final System State
     println("\nUpdating System Data...")
     println("------------------------------------------------")
 
@@ -66,5 +64,13 @@ fun main() {
     val averageO2 = if (sensorCount > 0) totalOxygen / sensorCount else 0.0
     println("Station Average Oxygen: ${"%.2f".format(averageO2)}%")
     println("Scrubbers Activated: $activatedScrubbers")
+    println("Alert: Maintenance required for $activatedScrubbers units.")
     println("--- SYSTEM STABLE ---")
+}
+
+/**
+ * Validates if the oxygen level is within a physically possible range (0-100%)
+ */
+fun validateOxygen(level: Double): Boolean {
+    return level in 0.0..100.0
 }
